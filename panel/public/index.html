@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service List</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect rx='12' width='100' height='100' fill='%231a1d27'/><circle cx='30' cy='40' r='8' fill='%234ade80'/><rect x='48' y='34' width='36' height='12' rx='3' fill='%235b9ef4'/><circle cx='30' cy='65' r='8' fill='%235b9ef4'/><rect x='48' y='59' width='28' height='12' rx='3' fill='%236b7084'/></svg>">
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e1e4ed;
+    --text-dim: #6b7084;
+    --accent: #5b9ef4;
+    --green: #4ade80;
+    --red: #f87171;
+    --yellow: #fbbf24;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 1.5rem 2rem;
+    min-height: 100vh;
+  }
+
+  /* --- Header: iki satir --- */
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  h1 { font-size: 1.5rem; font-weight: 600; }
+  .add-group-btn {
+    background: rgba(91,158,244,0.1);
+    border: 1px dashed var(--accent);
+    color: var(--accent);
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.78rem;
+  }
+  .add-group-btn:hover { background: rgba(91,158,244,0.2); }
+  .refresh-info { font-size: 0.78rem; color: var(--text-dim); }
+
+  .header-bottom {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+  }
+  .search-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 0.82rem;
+    padding: 0.3rem 0.6rem;
+    width: 180px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--text-dim); }
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-label input { accent-color: var(--accent); }
+  .sort-select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    font-size: 0.82rem;
+    padding: 0.2rem 0.4rem;
+    cursor: pointer;
+  }
+  .sort-select:focus { outline: none; border-color: var(--accent); }
+
+  /* --- Grid --- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  /* --- Kart --- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--text-dim);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    min-height: 90px;
+    transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+  .card.health-border-ok { border-left-color: var(--green); }
+  .card.health-border-fail { border-left-color: var(--red); }
+  .card.health-border-unknown { border-left-color: var(--text-dim); }
+  .card.fav-card { border-left-color: var(--yellow); box-shadow: inset 0 0 0 1px rgba(251,191,36,0.15); }
+  .card.fav-card.health-border-ok { border-left-color: var(--yellow); }
+  .card.missing { border-color: var(--red); border-left-color: var(--red); border-style: dashed; }
+  .card.disabled-card { opacity: 0.35; border-style: dashed; border-left-color: var(--text-dim); }
+  .card.localhost {
+    opacity: 0.6;
+    pointer-events: none;
+    border-style: dashed;
+    border-left-color: var(--yellow);
+  }
+
+  /* --- Kart aksiyonlari hover'da gorunur --- */
+  .card-actions {
+    display: flex;
+    gap: 0.3rem;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .card:hover .card-actions { opacity: 1; }
+  .card.editing .card-actions { opacity: 1; }
+
+  .card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 0.4rem;
+  }
+  .card-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .card-title-area {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: hidden;
+    flex: 1 1 auto;
+    min-width: 100px;
+  }
+  .card-name {
+    font-weight: 600;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+    text-decoration: none;
+  }
+  a.card-name:hover { color: var(--accent); }
+  .card-badges {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .badge {
+    font-size: 0.68rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 9999px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .badge-device { background: rgba(91,158,244,0.12); color: var(--accent); }
+  .badge-enabled { background: rgba(74,222,128,0.15); color: var(--green); }
+  .badge-disabled { background: rgba(248,113,113,0.15); color: var(--red); }
+  .badge-localhost { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .badge-missing { background: rgba(248,113,113,0.2); color: var(--red); animation: pulse-red 2s infinite; }
+  @keyframes pulse-red { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .badge-off { background: rgba(107,112,132,0.2); color: var(--text-dim); }
+  .badge-bookmark { background: rgba(168,85,247,0.15); color: #c084fc; }
+  .card.bookmark-card { border-left-color: #c084fc; }
+
+  .card-url {
+    display: block;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 0.82rem;
+    margin-bottom: 0.3rem;
+    word-break: break-all;
+  }
+  .card-url:hover { text-decoration: underline; }
+  .copy-btn {
+    background: none; border: none; color: var(--text-dim); cursor: pointer;
+    font-size: 0.75rem; padding: 0.1rem 0.25rem; border-radius: 3px;
+    line-height: 1; opacity: 0; transition: opacity 0.15s;
+    vertical-align: middle; margin-left: 0.25rem; flex-shrink: 0;
+  }
+  .copy-btn:hover { background: rgba(255,255,255,0.08); color: var(--accent); }
+  .card:hover .copy-btn { opacity: 1; }
+  .copy-btn.copied { color: var(--green); opacity: 1; }
+  .card-desc {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-top: 0.2rem;
+  }
+
+  /* --- Butonlar --- */
+  .icon-btn {
+    background: none; border: none; color: var(--text-dim); cursor: pointer;
+    font-size: 0.82rem; padding: 0.15rem 0.3rem; border-radius: 4px;
+    line-height: 1; flex-shrink: 0;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+  .fav-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 0.95rem; padding: 0; line-height: 1; flex-shrink: 0;
+    color: var(--text-dim); transition: color 0.15s;
+  }
+  .fav-btn:hover { color: var(--yellow); }
+  .fav-btn.active { color: var(--yellow); }
+  .drag-handle {
+    cursor: grab; color: var(--text-dim); font-size: 0.82rem;
+    padding: 0 0.15rem; user-select: none; flex-shrink: 0;
+  }
+  .drag-handle:active { cursor: grabbing; }
+
+  /* --- Grup basliklari --- */
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.5rem 0 0.8rem;
+    padding: 0.4rem 0.8rem;
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+    border-radius: 4px 4px 0 0;
+    cursor: pointer;
+    user-select: none;
+  }
+  .group-header:first-child { margin-top: 0; }
+  .group-label { font-size: 1rem; font-weight: 600; color: var(--text); }
+  .group-arrow {
+    font-size: 0.7rem; color: var(--text-dim); transition: transform 0.2s;
+  }
+  .group-arrow.collapsed { transform: rotate(-90deg); }
+  .group-count { font-size: 0.75rem; color: var(--text-dim); font-weight: 400; }
+  .group-actions {
+    display: flex; gap: 0.3rem; margin-left: auto;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  .group-header:hover .group-actions { opacity: 1; }
+  .group-action-btn {
+    background: none; border: none; color: var(--text-dim); cursor: pointer;
+    font-size: 0.8rem; padding: 0.15rem 0.35rem; border-radius: 4px; line-height: 1;
+  }
+  .group-action-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+
+  /* --- Section baslik --- */
+  .section-title {
+    font-size: 0.85rem; color: var(--text-dim); text-transform: uppercase;
+    letter-spacing: 0.06em; margin: 2rem 0 0.8rem; font-weight: 600;
+  }
+
+  /* --- Dropdown --- */
+  .group-dropdown {
+    position: absolute; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.3rem 0; min-width: 150px; z-index: 100;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .group-dropdown-item {
+    display: block; width: 100%; padding: 0.4rem 0.8rem; background: none;
+    border: none; color: var(--text); cursor: pointer; font-size: 0.82rem; text-align: left;
+  }
+  .group-dropdown-item:hover { background: rgba(255,255,255,0.06); }
+  .group-dropdown-item.current { color: var(--accent); font-weight: 600; }
+  .group-dropdown-sep { height: 1px; background: var(--border); margin: 0.2rem 0; }
+
+  /* --- Modal --- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.5rem; min-width: 300px;
+  }
+  .modal h3 { margin-bottom: 1rem; font-size: 1rem; }
+  .modal input[type="text"] {
+    width: 100%; padding: 0.5rem 0.7rem; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+    font-size: 0.9rem; margin-bottom: 1rem;
+  }
+  .modal input[type="text"]:focus { outline: none; border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 0.5rem; justify-content: flex-end; }
+  .modal-btn {
+    padding: 0.4rem 1rem; border-radius: 6px; border: none;
+    cursor: pointer; font-size: 0.85rem;
+  }
+  .modal-btn.primary { background: var(--accent); color: #fff; }
+  .modal-btn.secondary { background: rgba(255,255,255,0.08); color: var(--text); }
+  .modal-btn.danger { background: rgba(248,113,113,0.2); color: var(--red); }
+
+  /* --- Error --- */
+  .error-banner {
+    background: rgba(248,113,113,0.1); border: 1px solid var(--red);
+    border-radius: 8px; padding: 1rem; color: var(--red);
+    margin-bottom: 1.5rem; display: none;
+  }
+
+  /* --- Drag & drop --- */
+  .card.drag-over { border-color: var(--accent); border-style: dashed; background: rgba(91,158,244,0.06); }
+  .card.dragging { opacity: 0.4; }
+
+  /* --- Grup drag & drop --- */
+  .group-drag-handle {
+    cursor: grab; color: var(--text-dim); font-size: 0.85rem;
+    padding: 0 0.2rem; user-select: none; opacity: 0; transition: opacity 0.15s;
+  }
+  .group-drag-handle:active { cursor: grabbing; }
+  .group-header:hover .group-drag-handle { opacity: 1; }
+  .group-header.group-dragging { opacity: 0.4; }
+  .group-header.group-drag-over { border-top: 2px solid var(--accent); background: rgba(91,158,244,0.06); }
+
+  /* --- Edit mode --- */
+  .card.editing { border-color: var(--accent); }
+  .edit-field {
+    width: 100%; padding: 0.3rem 0.5rem; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px; color: var(--text);
+    font-size: 0.85rem; margin-bottom: 0.3rem;
+  }
+  .edit-field:focus { outline: none; border-color: var(--accent); }
+  .edit-field-label { font-size: 0.7rem; color: var(--text-dim); margin-bottom: 0.15rem; display: block; }
+  .edit-actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+  .edit-save-btn {
+    padding: 0.25rem 0.6rem; border-radius: 4px; border: none;
+    cursor: pointer; font-size: 0.78rem; background: var(--accent); color: #fff;
+  }
+  .edit-cancel-btn {
+    padding: 0.25rem 0.6rem; border-radius: 4px; border: none;
+    cursor: pointer; font-size: 0.78rem; background: rgba(255,255,255,0.08); color: var(--text);
+  }
+
+  /* --- No results --- */
+  .no-results {
+    text-align: center; color: var(--text-dim); padding: 2rem;
+    font-size: 0.9rem;
+  }
+
+  /* --- Dil secici --- */
+  .lang-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .lang-btn {
+    background: none; border: none; color: var(--text-dim); cursor: pointer;
+    font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.5rem;
+    letter-spacing: 0.03em; transition: background 0.15s, color 0.15s;
+  }
+  .lang-btn:hover { color: var(--text); }
+  .lang-btn.active { background: var(--accent); color: #fff; }
+
+  /* --- Mobil uyumluluk --- */
+  @media (max-width: 600px) {
+    body { padding: 1rem; }
+    .header-top { flex-wrap: wrap; gap: 0.4rem; }
+    .header-left { width: 100%; }
+    .refresh-info { font-size: 0.72rem; }
+    .header-bottom { gap: 0.6rem 1rem; }
+    .search-box { width: 100%; }
+    .toggle-label { padding: 0.3rem 0; min-height: 36px; }
+    .toggle-label input { width: 18px; height: 18px; }
+    h1 { font-size: 1.3rem; }
+    .group-drag-handle { opacity: 1; padding: 0.5rem 0.6rem; font-size: 1.1rem; }
+    .drag-handle { padding: 0.4rem 0.5rem; font-size: 1rem; }
+    .copy-btn { opacity: 1; }
+    .card-actions { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header-top">
+  <div class="header-left">
+    <h1 id="pageTitle"></h1>
+    <button class="add-group-btn" id="addGroupBtn" onclick="showAddGroup()" style="display:none"></button>
+    <button class="add-group-btn" id="addBookmarkBtn" onclick="showAddBookmark()" style="border-color:#c084fc;color:#c084fc;background:rgba(168,85,247,0.1)"></button>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.8rem">
+    <div class="lang-toggle">
+      <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+      <button class="lang-btn" data-lang="tr" onclick="setLanguage('tr')">TR</button>
+    </div>
+    <span class="refresh-info" id="refreshInfo"></span>
+  </div>
+</div>
+
+<div class="header-bottom">
+  <input type="text" class="search-box" id="searchBox">
+  <label class="toggle-label">
+    <input type="checkbox" id="toggleDisabled">
+    <span id="labelDisabled"></span>
+  </label>
+  <label class="toggle-label">
+    <input type="checkbox" id="toggleLocalhost">
+    Localhost
+  </label>
+  <label class="toggle-label">
+    <input type="checkbox" id="toggleGroups" checked>
+    <span id="labelGroup"></span>
+  </label>
+  <label class="toggle-label">
+    <span id="labelSort"></span>
+    <select id="sortMode" class="sort-select">
+      <option value="custom" id="optCustom"></option>
+      <option value="az">A-Z</option>
+      <option value="status" id="optStatus"></option>
+    </select>
+  </label>
+</div>
+
+<div class="error-banner" id="errorBanner"></div>
+
+<div id="routerGrid"></div>
+
+<div id="disabledSection" style="display:none">
+  <div class="section-title" id="sectionDisabledTitle"></div>
+  <div class="grid" id="disabledGrid"></div>
+</div>
+
+<div id="localhostSection" style="display:none">
+  <div class="section-title" id="sectionLocalhostTitle"></div>
+  <div class="grid" id="localhostGrid"></div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+var REFRESH_INTERVAL = 30000;
+var lastData = null;
+var currentLang = "en";
+
+var I18N = {
+  en: {
+    pageTitle: "Service List",
+    addGroup: "+ Add group",
+    search: "Search...",
+    disabled: "Disabled",
+    group: "Group",
+    sort: "Sort:",
+    sortCustom: "Custom",
+    sortStatus: "Status",
+    sectionDisabled: "Disabled",
+    sectionLocalhost: "Localhost only",
+    badgeActive: "active",
+    badgeInactive: "inactive",
+    badgeMissing: "missing",
+    badgeOff: "disabled",
+    displayName: "Display name",
+    description: "Description",
+    device: "Device",
+    cancel: "Cancel",
+    save: "Save",
+    create: "Create",
+    del: "Delete",
+    newGroup: "New group",
+    groupName: "Group name",
+    editGroup: "Edit group",
+    noGroup: "No group",
+    other: "Other",
+    noResults: "No service matching the search",
+    dataError: "Data unavailable: ",
+    groupError: "Group error: ",
+    groupCreateError: "Could not create group: ",
+    groupUpdateError: "Could not update group: ",
+    groupDeleteError: "Could not delete group: ",
+    favError: "Favorite error: ",
+    toggleError: "Toggle error: ",
+    saveError: "Save error: ",
+    sortError: "Sort error: ",
+    groupSortError: "Group sort error: ",
+    deleteConfirm: function(label) { return 'Delete group "' + label + '"?'; },
+    deleteHint: "Members will be moved to \"Other\".",
+    tooltipDrag: "Drag",
+    tooltipFavAdd: "Add to favorites",
+    tooltipFavRemove: "Remove from favorites",
+    tooltipCopy: "Copy URL",
+    tooltipEdit: "Edit",
+    tooltipMoveGroup: "Move to group",
+    tooltipDisable: "Disable",
+    tooltipEnable: "Enable",
+    tooltipGroupEdit: "Edit group",
+    tooltipGroupDelete: "Delete group",
+    last: "Last: ",
+    devicePlaceholder: "Server, Desktop, Pi...",
+    addBookmark: "+ Add bookmark",
+    bookmarkUrl: "URL",
+    bookmarkName: "Name",
+    badgeBookmark: "external",
+    newBookmark: "New bookmark",
+    editBookmark: "Edit bookmark",
+    tooltipDeleteBookmark: "Delete bookmark",
+    bookmarkDeleteConfirm: function(name) { return 'Delete bookmark "' + name + '"?'; },
+    urlRequired: "URL is required",
+    nameRequired: "Name is required",
+    bookmarkGroup: "Group (optional)"
+  },
+  tr: {
+    pageTitle: "Servis Listesi",
+    addGroup: "+ Grup ekle",
+    search: "Ara...",
+    disabled: "Devre dışı",
+    group: "Grupla",
+    sort: "Sıralama:",
+    sortCustom: "Özel",
+    sortStatus: "Durum",
+    sectionDisabled: "Devre dışı",
+    sectionLocalhost: "Yalnızca localhost",
+    badgeActive: "aktif",
+    badgeInactive: "pasif",
+    badgeMissing: "kayıp",
+    badgeOff: "devre dışı",
+    displayName: "Görünen isim",
+    description: "Açıklama",
+    device: "Cihaz",
+    cancel: "İptal",
+    save: "Kaydet",
+    create: "Oluştur",
+    del: "Sil",
+    newGroup: "Yeni grup",
+    groupName: "Grup adı",
+    editGroup: "Grubu düzenle",
+    noGroup: "Grupsuz",
+    other: "Diğer",
+    noResults: "Aramayla eşleşen servis bulunamadı",
+    dataError: "Veri alınamadı: ",
+    groupError: "Grup hatası: ",
+    groupCreateError: "Grup oluşturulamadı: ",
+    groupUpdateError: "Grup güncellenemedi: ",
+    groupDeleteError: "Grup silinemedi: ",
+    favError: "Favori hatası: ",
+    toggleError: "Toggle hatası: ",
+    saveError: "Kaydetme hatası: ",
+    sortError: "Sıralama hatası: ",
+    groupSortError: "Grup sıralama hatası: ",
+    deleteConfirm: function(label) { return '"' + label + '" grubunu sil?'; },
+    deleteHint: "Üyeler \"Diğer\" grubuna taşınır.",
+    tooltipDrag: "Sürükle",
+    tooltipFavAdd: "Favoriye ekle",
+    tooltipFavRemove: "Favoriden çıkar",
+    tooltipCopy: "URL kopyala",
+    tooltipEdit: "Düzenle",
+    tooltipMoveGroup: "Gruba taşı",
+    tooltipDisable: "Devre dışı bırak",
+    tooltipEnable: "Takibe al",
+    tooltipGroupEdit: "Grubu düzenle",
+    tooltipGroupDelete: "Grubu sil",
+    last: "Son: ",
+    devicePlaceholder: "Server, Desktop, Pi...",
+    addBookmark: "+ Yer imi ekle",
+    bookmarkUrl: "URL",
+    bookmarkName: "İsim",
+    badgeBookmark: "harici",
+    newBookmark: "Yeni yer imi",
+    editBookmark: "Yer imini düzenle",
+    tooltipDeleteBookmark: "Yer imini sil",
+    bookmarkDeleteConfirm: function(name) { return '"' + name + '" yer imini sil?'; },
+    urlRequired: "URL gerekli",
+    nameRequired: "İsim gerekli",
+    bookmarkGroup: "Grup (isteğe bağlı)"
+  }
+};
+
+function t(key) { return (I18N[currentLang] || I18N.en)[key] || (I18N.en[key] || key); }
+
+function applyStaticLabels() {
+  document.getElementById("pageTitle").textContent = t("pageTitle");
+  document.getElementById("addGroupBtn").textContent = t("addGroup");
+  document.getElementById("searchBox").placeholder = t("search");
+  document.getElementById("labelDisabled").textContent = t("disabled");
+  document.getElementById("labelGroup").textContent = t("group");
+  document.getElementById("labelSort").textContent = t("sort");
+  document.getElementById("optCustom").textContent = t("sortCustom");
+  document.getElementById("optStatus").textContent = t("sortStatus");
+  document.getElementById("sectionDisabledTitle").textContent = t("sectionDisabled");
+  document.getElementById("sectionLocalhostTitle").textContent = t("sectionLocalhost");
+  document.getElementById("addBookmarkBtn").textContent = t("addBookmark");
+  document.documentElement.lang = currentLang;
+  document.title = t("pageTitle");
+  document.querySelectorAll(".lang-btn").forEach(function(btn) {
+    btn.classList.toggle("active", btn.dataset.lang === currentLang);
+  });
+}
+
+function setLanguage(lang) {
+  if (currentLang === lang) return;
+  currentLang = lang;
+  applyStaticLabels();
+  render();
+  fetch("/api/view-settings", {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ language: lang })
+  }).catch(function() {});
+}
+var collapsedGroups = new Set();
+var openDropdown = null;
+var editingService = null;
+var dragState = null;
+var groupDragState = null;
+var searchTerm = "";
+var viewSettingsApplied = false;
+
+function esc(s) {
+  var d = document.createElement("div");
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function getOverride(name) {
+  return (lastData && lastData.overrides && lastData.overrides[name]) || {};
+}
+function getDisplayName(name) {
+  var o = getOverride(name);
+  return o.displayName || name;
+}
+function getDesc(name, fallback) {
+  var o = getOverride(name);
+  return o.description || fallback || "";
+}
+function getDevice(name, fallback) {
+  var o = getOverride(name);
+  return o.device || fallback || "";
+}
+
+function matchesSearch(item) {
+  if (!searchTerm) return true;
+  var q = searchTerm.toLowerCase();
+  var key = item.id || item.name;
+  var name = getDisplayName(key).toLowerCase();
+  var host = (item.host || item.url || "").toLowerCase();
+  var desc = getDesc(key, item.desc || item.description).toLowerCase();
+  var device = getDevice(key, item.device).toLowerCase();
+  return name.includes(q) || host.includes(q) || desc.includes(q) || device.includes(q);
+}
+
+function findGroupForService(name) {
+  if (!lastData || !lastData.groups) return null;
+  return lastData.groups.find(function(g) { return (g.members || []).includes(name); }) || null;
+}
+
+function getSortMode() {
+  return document.getElementById("sortMode").value;
+}
+
+function itemKey(item) { return item.id || item.name; }
+
+function sortItems(items, groupMembers) {
+  var mode = getSortMode();
+  if (mode === "custom" && groupMembers) {
+    var orderMap = {};
+    for (var i = 0; i < groupMembers.length; i++) orderMap[groupMembers[i]] = i;
+    return items.slice().sort(function(a, b) {
+      var oa = orderMap[itemKey(a)] !== undefined ? orderMap[itemKey(a)] : 9999;
+      var ob = orderMap[itemKey(b)] !== undefined ? orderMap[itemKey(b)] : 9999;
+      return oa - ob;
+    });
+  }
+  var favSet = new Set((lastData && lastData.favorites) || []);
+  if (mode === "az") {
+    return items.slice().sort(function(a, b) {
+      var fa = favSet.has(itemKey(a)) ? 0 : 1;
+      var fb = favSet.has(itemKey(b)) ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      var na = getDisplayName(itemKey(a));
+      if (na === itemKey(a) && a.id) na = a.name;
+      var nb = getDisplayName(itemKey(b));
+      if (nb === itemKey(b) && b.id) nb = b.name;
+      return na.localeCompare(nb);
+    });
+  }
+  if (mode === "status") {
+    return items.slice().sort(function(a, b) {
+      var fa = favSet.has(itemKey(a)) ? 0 : 1;
+      var fb = favSet.has(itemKey(b)) ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      var ha = (a.health && a.health.ok) ? 0 : 1;
+      var hb = (b.health && b.health.ok) ? 0 : 1;
+      return ha - hb;
+    });
+  }
+  return items.slice().sort(function(a, b) {
+    var fa = favSet.has(itemKey(a)) ? 0 : 1;
+    var fb = favSet.has(itemKey(b)) ? 0 : 1;
+    return fa - fb;
+  });
+}
+
+function healthBorderClass(r) {
+  if (r.missing) return "health-border-fail";
+  if (!r.health) return "health-border-unknown";
+  return r.health.ok ? "health-border-ok" : "health-border-fail";
+}
+
+function renderRouterCard(r, groupId) {
+  var favSet = new Set((lastData && lastData.favorites) || []);
+  var isFav = favSet.has(r.name);
+  var isMissing = r.missing === true;
+  var proto = (r.entryPoints || []).includes("websecure") ? "https" : "http";
+  var url = proto + "://" + r.host;
+  var statusClass = isMissing ? "badge-missing" : (r.status === "enabled" ? "badge-enabled" : "badge-disabled");
+  var statusText = isMissing ? t("badgeMissing") : (r.status === "enabled" ? t("badgeActive") : t("badgeInactive"));
+  var displayName = getDisplayName(r.name);
+  var device = getDevice(r.name, r.device);
+  var desc = getDesc(r.name, r.desc);
+  var isEditing = editingService === r.name;
+  var borderClass = healthBorderClass(r);
+  var cardClass = "card " + borderClass + (isMissing ? " missing" : "") + (isEditing ? " editing" : "") + (isFav ? " fav-card" : "");
+  var isCustom = getSortMode() === "custom";
+  var draggable = isCustom && groupId && !isEditing;
+
+  if (isEditing) {
+    return '<div class="' + cardClass + '" data-service="' + esc(r.name) + '">' +
+      '<div class="card-header">' +
+        '<div class="card-header-row">' +
+          '<span class="card-title-area">' +
+            '<span class="card-name">' + esc(r.name) + '</span>' +
+          '</span>' +
+          '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<span class="edit-field-label">' + esc(t("displayName")) + '</span>' +
+      '<input class="edit-field" id="edit-displayName" value="' + esc(displayName) + '" placeholder="' + esc(r.name) + '">' +
+      '<span class="edit-field-label">' + esc(t("description")) + '</span>' +
+      '<input class="edit-field" id="edit-description" value="' + esc(desc) + '" placeholder="' + esc(t("description")) + '">' +
+      '<span class="edit-field-label">' + esc(t("device")) + '</span>' +
+      '<input class="edit-field" id="edit-device" value="' + esc(device) + '" placeholder="' + esc(t("devicePlaceholder")) + '">' +
+      '<div class="edit-actions">' +
+        '<button class="edit-cancel-btn" onclick="cancelEdit()">' + esc(t("cancel")) + '</button>' +
+        '<button class="edit-save-btn" onclick="saveEdit(\'' + esc(r.name) + '\')">' + esc(t("save")) + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  return '<div class="' + cardClass + '"' + (draggable ? ' draggable="true" ondragstart="onDragStart(event,\'' + esc(r.name) + '\',\'' + esc(groupId) + '\')" ondragover="onDragOver(event)" ondrop="onDrop(event,\'' + esc(r.name) + '\',\'' + esc(groupId) + '\')" ondragend="onDragEnd(event)" ondragleave="onDragLeave(event)"' : '') + ' data-service="' + esc(r.name) + '">' +
+    '<div class="card-header">' +
+      '<div class="card-header-row">' +
+        '<span class="card-title-area">' +
+          (draggable ? '<span class="drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
+          '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="toggleFav(\'' + esc(r.name) + '\')" title="' + esc(isFav ? t("tooltipFavRemove") : t("tooltipFavAdd")) + '">' + (isFav ? '\u2605' : '\u2606') + '</button>' +
+          '<a class="card-name" href="' + esc(url) + '" target="_blank" title="' + esc(r.host) + '">' + esc(displayName) + '</a>' +
+        '</span>' +
+        '<span class="card-actions">' +
+          '<button class="copy-btn" onclick="copyUrl(event,\'' + esc(url) + '\')" title="' + esc(t("tooltipCopy")) + '">\uD83D\uDCCB</button>' +
+          '<button class="icon-btn" onclick="startEdit(\'' + esc(r.name) + '\')" title="' + esc(t("tooltipEdit")) + '">\u270E</button>' +
+          '<button class="icon-btn" onclick="showGroupDropdown(event,\'' + esc(r.name) + '\')" title="' + esc(t("tooltipMoveGroup")) + '">\uD83D\uDCC1</button>' +
+          '<button class="icon-btn" onclick="toggleService(\'' + esc(r.name) + '\')" title="' + esc(t("tooltipDisable")) + '">\u2715</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="card-header-row">' +
+        '<span class="card-badges">' +
+          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
+          '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
+        '</span>' +
+      '</div>' +
+    '</div>' +
+    (desc ? '<div class="card-desc">' + esc(desc) + '</div>' : '') +
+  '</div>';
+}
+
+function renderLocalhostCard(s, groupId) {
+  var isCustom = getSortMode() === "custom";
+  var isEditing = editingService === s.name;
+  var draggable = isCustom && groupId && !isEditing;
+  var displayName = getDisplayName(s.name);
+  var desc = getDesc(s.name, s.desc);
+  var device = getDevice(s.name, s.device);
+
+  if (isEditing) {
+    return '<div class="card localhost editing" style="pointer-events:auto;opacity:1" data-service="' + esc(s.name) + '">' +
+      '<div class="card-header">' +
+        '<span class="card-name">' + esc(s.name) + '</span>' +
+        '<span class="badge badge-localhost">localhost</span>' +
+      '</div>' +
+      '<span class="edit-field-label">' + esc(t("displayName")) + '</span>' +
+      '<input class="edit-field" id="edit-displayName" value="' + esc(displayName) + '" placeholder="' + esc(s.name) + '">' +
+      '<span class="edit-field-label">' + esc(t("description")) + '</span>' +
+      '<input class="edit-field" id="edit-description" value="' + esc(desc) + '" placeholder="' + esc(t("description")) + '">' +
+      '<span class="edit-field-label">' + esc(t("device")) + '</span>' +
+      '<input class="edit-field" id="edit-device" value="' + esc(device) + '" placeholder="' + esc(t("devicePlaceholder")) + '">' +
+      '<div class="edit-actions">' +
+        '<button class="edit-cancel-btn" onclick="cancelEdit()">' + esc(t("cancel")) + '</button>' +
+        '<button class="edit-save-btn" onclick="saveEdit(\'' + esc(s.name) + '\')">' + esc(t("save")) + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  return '<div class="card localhost" style="pointer-events:auto"' + (draggable ? ' draggable="true" ondragstart="onDragStart(event,\'' + esc(s.name) + '\',\'' + esc(groupId) + '\')" ondragover="onDragOver(event)" ondrop="onDrop(event,\'' + esc(s.name) + '\',\'' + esc(groupId) + '\')" ondragend="onDragEnd(event)" ondragleave="onDragLeave(event)"' : '') + ' data-service="' + esc(s.name) + '">' +
+    '<div class="card-header">' +
+      '<div class="card-header-row">' +
+        '<span class="card-title-area">' +
+          (draggable ? '<span class="drag-handle">\u2630</span>' : '') +
+          '<span class="card-name">' + esc(displayName) + '</span>' +
+          '<span style="font-size:0.78rem;color:var(--text-dim)">:' + esc(String(s.port)) + '</span>' +
+        '</span>' +
+        '<span class="card-actions">' +
+          '<button class="copy-btn" onclick="copyUrl(event,\'http://localhost:' + esc(String(s.port)) + '\')" title="' + esc(t("tooltipCopy")) + '" style="pointer-events:auto;opacity:1">\uD83D\uDCCB</button>' +
+          '<button class="icon-btn" onclick="startEdit(\'' + esc(s.name) + '\')" title="' + esc(t("tooltipEdit")) + '" style="pointer-events:auto">\u270E</button>' +
+          '<button class="icon-btn" onclick="showGroupDropdown(event,\'' + esc(s.name) + '\')" title="' + esc(t("tooltipMoveGroup")) + '" style="pointer-events:auto">\uD83D\uDCC1</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="card-header-row">' +
+        '<span class="card-badges">' +
+          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
+          '<span class="badge badge-localhost">localhost</span>' +
+        '</span>' +
+      '</div>' +
+    '</div>' +
+    (desc ? '<div class="card-desc">' + esc(desc) + '</div>' : '') +
+  '</div>';
+}
+
+function renderBookmarkCard(bm, groupId) {
+  var favSet = new Set((lastData && lastData.favorites) || []);
+  var isFav = favSet.has(bm.id);
+  var displayName = getDisplayName(bm.id) === bm.id ? bm.name : getDisplayName(bm.id);
+  var desc = getDesc(bm.id, bm.description);
+  var device = getDevice(bm.id, bm.device);
+  var isEditing = editingService === bm.id;
+  var cardClass = "card bookmark-card" + (isEditing ? " editing" : "") + (isFav ? " fav-card" : "");
+  var isCustom = getSortMode() === "custom";
+  var draggable = isCustom && groupId && !isEditing;
+
+  if (isEditing) {
+    return '<div class="' + cardClass + '" data-service="' + esc(bm.id) + '">' +
+      '<div class="card-header">' +
+        '<div class="card-header-row">' +
+          '<span class="card-title-area"><span class="card-name">' + esc(bm.name) + '</span></span>' +
+          '<span class="badge badge-bookmark">' + esc(t("badgeBookmark")) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<span class="edit-field-label">' + esc(t("displayName")) + '</span>' +
+      '<input class="edit-field" id="edit-displayName" value="' + esc(displayName) + '" placeholder="' + esc(bm.name) + '">' +
+      '<span class="edit-field-label">' + esc(t("bookmarkUrl")) + '</span>' +
+      '<input class="edit-field" id="edit-bmUrl" value="' + esc(bm.url) + '" placeholder="https://...">' +
+      '<span class="edit-field-label">' + esc(t("description")) + '</span>' +
+      '<input class="edit-field" id="edit-description" value="' + esc(desc) + '" placeholder="' + esc(t("description")) + '">' +
+      '<span class="edit-field-label">' + esc(t("device")) + '</span>' +
+      '<input class="edit-field" id="edit-device" value="' + esc(device) + '" placeholder="' + esc(t("devicePlaceholder")) + '">' +
+      '<div class="edit-actions">' +
+        '<button class="edit-cancel-btn" onclick="cancelEdit()">' + esc(t("cancel")) + '</button>' +
+        '<button class="edit-save-btn" onclick="saveBookmarkEdit(\'' + esc(bm.id) + '\')">' + esc(t("save")) + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  return '<div class="' + cardClass + '"' + (draggable ? ' draggable="true" ondragstart="onDragStart(event,\'' + esc(bm.id) + '\',\'' + esc(groupId) + '\')" ondragover="onDragOver(event)" ondrop="onDrop(event,\'' + esc(bm.id) + '\',\'' + esc(groupId) + '\')" ondragend="onDragEnd(event)" ondragleave="onDragLeave(event)"' : '') + ' data-service="' + esc(bm.id) + '">' +
+    '<div class="card-header">' +
+      '<div class="card-header-row">' +
+        '<span class="card-title-area">' +
+          (draggable ? '<span class="drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
+          '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="toggleFav(\'' + esc(bm.id) + '\')" title="' + esc(isFav ? t("tooltipFavRemove") : t("tooltipFavAdd")) + '">' + (isFav ? '\u2605' : '\u2606') + '</button>' +
+          '<a class="card-name" href="' + esc(bm.url) + '" target="_blank" title="' + esc(bm.url) + '">' + esc(displayName) + '</a>' +
+        '</span>' +
+        '<span class="card-actions">' +
+          '<button class="copy-btn" onclick="copyUrl(event,\'' + esc(bm.url) + '\')" title="' + esc(t("tooltipCopy")) + '">\uD83D\uDCCB</button>' +
+          '<button class="icon-btn" onclick="startEdit(\'' + esc(bm.id) + '\')" title="' + esc(t("tooltipEdit")) + '">\u270E</button>' +
+          '<button class="icon-btn" onclick="showGroupDropdown(event,\'' + esc(bm.id) + '\')" title="' + esc(t("tooltipMoveGroup")) + '">\uD83D\uDCC1</button>' +
+          '<button class="icon-btn" onclick="confirmDeleteBookmark(\'' + esc(bm.id) + '\',\'' + esc(bm.name) + '\')" title="' + esc(t("tooltipDeleteBookmark")) + '" style="color:var(--red)">\u2715</button>' +
+        '</span>' +
+      '</div>' +
+      '<div class="card-header-row">' +
+        '<span class="card-badges">' +
+          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
+          '<span class="badge badge-bookmark">' + esc(t("badgeBookmark")) + '</span>' +
+        '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card-url"><a href="' + esc(bm.url) + '" target="_blank" style="color:var(--text-dim);font-size:0.75rem;text-decoration:none;word-break:break-all">' + esc(bm.url) + '</a></div>' +
+    (desc ? '<div class="card-desc">' + esc(desc) + '</div>' : '') +
+  '</div>';
+}
+
+function getBookmarkById(id) {
+  if (!lastData || !lastData.bookmarks) return null;
+  return lastData.bookmarks.find(function(b) { return b.id === id; }) || null;
+}
+
+function isBookmark(name) {
+  return name && name.indexOf("bm-") === 0 && getBookmarkById(name) !== null;
+}
+
+function render() {
+  if (!lastData) return;
+  var useGroups = document.getElementById("toggleGroups").checked;
+  var showLocalhost = document.getElementById("toggleLocalhost").checked;
+  var routerGrid = document.getElementById("routerGrid");
+
+  document.getElementById("addGroupBtn").style.display = useGroups ? "" : "none";
+
+  var allRouters = (lastData.routers || []).filter(matchesSearch);
+  var allLocalhost = (lastData.localhost || []).filter(matchesSearch);
+  var allBookmarks = (lastData.bookmarks || []).filter(matchesSearch);
+  var bmMap = {};
+  allBookmarks.forEach(function(bm) { bmMap[bm.id] = bm; });
+  var groups = (lastData.groups || []).slice().sort(function(a, b) { return (a.order || 0) - (b.order || 0); });
+
+  if (useGroups && groups.length > 0) {
+    var memberToGroup = {};
+    for (var gi = 0; gi < groups.length; gi++) {
+      var members = groups[gi].members || [];
+      for (var mi = 0; mi < members.length; mi++) memberToGroup[members[mi]] = groups[gi].id;
+    }
+
+    var html = "";
+
+    for (var gi2 = 0; gi2 < groups.length; gi2++) {
+      var g = groups[gi2];
+      var memberSet = {};
+      (g.members || []).forEach(function(m) { memberSet[m] = true; });
+      var gRouters = allRouters.filter(function(r) { return memberSet[r.name]; });
+      var gLocalhost = showLocalhost ? allLocalhost.filter(function(s) { return memberSet[s.name]; }) : [];
+      var gBookmarks = allBookmarks.filter(function(b) { return memberSet[b.id]; });
+      var allGroupItems = [].concat(gRouters, gLocalhost, gBookmarks);
+      allGroupItems = sortItems(allGroupItems, g.members);
+      var total = allGroupItems.length;
+
+      var isCollapsed = collapsedGroups.has(g.id);
+      var cardsHtml = "";
+      if (!isCollapsed && total > 0) {
+        var gid = g.id;
+        cardsHtml = '<div class="grid" data-group="' + esc(gid) + '">';
+        cardsHtml += allGroupItems.map(function(item) {
+          if (item.port !== undefined) return renderLocalhostCard(item, gid);
+          if (item.id && bmMap[item.id]) return renderBookmarkCard(item, gid);
+          return renderRouterCard(item, gid);
+        }).join("");
+        cardsHtml += '</div>';
+      }
+      html += renderGroupSection(g, total, cardsHtml);
+    }
+
+    var ungroupedRouters = allRouters.filter(function(r) { return !memberToGroup[r.name]; });
+    var ungroupedLocalhost = showLocalhost ? allLocalhost.filter(function(s) { return !memberToGroup[s.name]; }) : [];
+    var ungroupedBookmarks = allBookmarks.filter(function(b) { return !memberToGroup[b.id]; });
+    var ungroupedAll = sortItems([].concat(ungroupedRouters, ungroupedLocalhost, ungroupedBookmarks), null);
+    if (ungroupedAll.length > 0) {
+      var isCollapsedOther = collapsedGroups.has("__other__");
+      var otherCards = "";
+      if (!isCollapsedOther) {
+        otherCards = '<div class="grid">';
+        otherCards += ungroupedAll.map(function(item) {
+          if (item.port !== undefined) return renderLocalhostCard(item, null);
+          if (item.id && bmMap[item.id]) return renderBookmarkCard(item, null);
+          return renderRouterCard(item, null);
+        }).join("");
+        otherCards += '</div>';
+      }
+      html += '<div class="group-header" onclick="toggleGroupCollapse(\'__other__\')">' +
+        '<span class="group-arrow' + (isCollapsedOther ? ' collapsed' : '') + '">\u25BC</span>' +
+        '<span class="group-label">' + esc(t("other")) + '</span>' +
+        '<span class="group-count">(' + ungroupedAll.length + ')</span>' +
+      '</div>' + otherCards;
+    }
+
+    if (!html && searchTerm) html = '<div class="no-results">' + esc(t("noResults")) + '</div>';
+    routerGrid.innerHTML = html;
+  } else {
+    var allItems = [].concat(allRouters, allBookmarks);
+    var sorted = sortItems(allItems, null);
+    if (sorted.length === 0 && searchTerm) {
+      routerGrid.innerHTML = '<div class="no-results">' + esc(t("noResults")) + '</div>';
+    } else {
+      routerGrid.innerHTML = '<div class="grid">' + sorted.map(function(item) {
+        if (item.id && bmMap[item.id]) return renderBookmarkCard(item, null);
+        return renderRouterCard(item, null);
+      }).join("") + '</div>';
+    }
+  }
+
+  var disabledGrid = document.getElementById("disabledGrid");
+  var filteredDisabled = (lastData.disabled || []).filter(matchesSearch);
+  disabledGrid.innerHTML = filteredDisabled.map(function(r) {
+    var dDisplayName = getDisplayName(r.name);
+    var dDesc = getDesc(r.name, r.desc);
+    var dDevice = getDevice(r.name, r.device);
+    return '<div class="card disabled-card">' +
+      '<div class="card-header">' +
+        '<div class="card-header-row">' +
+          '<span class="card-title-area">' +
+            '<span class="card-name">' + esc(dDisplayName) + '</span>' +
+          '</span>' +
+          '<span class="card-actions" style="opacity:1">' +
+            '<button class="icon-btn" onclick="startEdit(\'' + esc(r.name) + '\')" title="' + esc(t("tooltipEdit")) + '">\u270E</button>' +
+            '<button class="icon-btn" onclick="toggleService(\'' + esc(r.name) + '\')" title="' + esc(t("tooltipEnable")) + '" style="color:var(--green)">\u2713</button>' +
+          '</span>' +
+        '</div>' +
+        '<div class="card-header-row">' +
+          '<span class="card-badges">' +
+            (dDevice ? '<span class="badge badge-device">' + esc(dDevice) + '</span>' : '') +
+            '<span class="badge badge-off">' + esc(t("badgeOff")) + '</span>' +
+          '</span>' +
+        '</div>' +
+      '</div>' +
+      (dDesc ? '<div class="card-desc">' + esc(dDesc) + '</div>' : '') +
+    '</div>';
+  }).join("");
+
+  if (!useGroups) {
+    var localhostGrid = document.getElementById("localhostGrid");
+    var filteredLocalhost = allLocalhost.filter(matchesSearch);
+    localhostGrid.innerHTML = filteredLocalhost.map(function(s) {
+      var lDisplayName = getDisplayName(s.name);
+      var lDesc = getDesc(s.name, s.desc);
+      var lDevice = getDevice(s.name, s.device);
+      return '<div class="card localhost">' +
+        '<div class="card-header">' +
+          '<div class="card-header-row">' +
+            '<span class="card-title-area">' +
+              '<span class="card-name">' + esc(lDisplayName) + '</span>' +
+              '<span style="font-size:0.78rem;color:var(--text-dim)">:' + esc(String(s.port)) + '</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="card-header-row">' +
+            '<span class="card-badges">' +
+              (lDevice ? '<span class="badge badge-device">' + esc(lDevice) + '</span>' : '') +
+              '<span class="badge badge-localhost">localhost</span>' +
+            '</span>' +
+          '</div>' +
+        '</div>' +
+        (lDesc ? '<div class="card-desc">' + esc(lDesc) + '</div>' : '') +
+      '</div>';
+    }).join("");
+  }
+
+  applyToggle();
+}
+
+function renderGroupSection(g, total, cardsHtml) {
+  var isCollapsed = collapsedGroups.has(g.id);
+  var isCustom = getSortMode() === "custom";
+  var dragAttrs = isCustom ? ' draggable="true" ondragstart="onGroupDragStart(event,\'' + esc(g.id) + '\')" ondragover="onGroupDragOver(event,\'' + esc(g.id) + '\')" ondrop="onGroupDrop(event,\'' + esc(g.id) + '\')" ondragend="onGroupDragEnd(event)" ondragleave="onGroupDragLeave(event)"' : '';
+  return '<div class="group-header"' + dragAttrs + ' onclick="toggleGroupCollapse(\'' + esc(g.id) + '\')">' +
+    (isCustom ? '<span class="group-drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
+    '<span class="group-arrow' + (isCollapsed ? ' collapsed' : '') + '">\u25BC</span>' +
+    '<span class="group-label">' + esc(g.label) + '</span>' +
+    '<span class="group-count">(' + total + ')</span>' +
+    '<span class="group-actions" onclick="event.stopPropagation()">' +
+      '<button class="group-action-btn" onclick="showEditGroup(\'' + esc(g.id) + '\',\'' + esc(g.label) + '\')" title="' + esc(t("tooltipGroupEdit")) + '">\u270E</button>' +
+      '<button class="group-action-btn" onclick="confirmDeleteGroup(\'' + esc(g.id) + '\',\'' + esc(g.label) + '\')" title="' + esc(t("tooltipGroupDelete")) + '">\u2715</button>' +
+    '</span>' +
+  '</div>' + cardsHtml;
+}
+
+function toggleGroupCollapse(id) {
+  if (collapsedGroups.has(id)) collapsedGroups.delete(id);
+  else collapsedGroups.add(id);
+  render();
+}
+
+function applyToggle() {
+  var showDisabled = document.getElementById("toggleDisabled").checked;
+  document.getElementById("disabledSection").style.display =
+    showDisabled && (lastData && lastData.disabled || []).length ? "block" : "none";
+  var useGroups = document.getElementById("toggleGroups").checked;
+  var showLocalhost = document.getElementById("toggleLocalhost").checked;
+  if (useGroups) {
+    document.getElementById("localhostSection").style.display = "none";
+  } else {
+    document.getElementById("localhostSection").style.display = showLocalhost ? "block" : "none";
+  }
+}
+
+async function loadServices() {
+  try {
+    var resp = await fetch("/api/services");
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    lastData = await resp.json();
+    document.getElementById("errorBanner").style.display = "none";
+    if (lastData.sortMode) document.getElementById("sortMode").value = lastData.sortMode;
+    if (!viewSettingsApplied && lastData.viewSettings) {
+      viewSettingsApplied = true;
+      var vs = lastData.viewSettings;
+      if (vs.showDisabled !== undefined) document.getElementById("toggleDisabled").checked = vs.showDisabled;
+      if (vs.showLocalhost !== undefined) document.getElementById("toggleLocalhost").checked = vs.showLocalhost;
+      if (vs.showGroups !== undefined) document.getElementById("toggleGroups").checked = vs.showGroups;
+      if (vs.language && ["en", "tr"].indexOf(vs.language) !== -1) currentLang = vs.language;
+      applyStaticLabels();
+    }
+    render();
+  } catch (err) {
+    var banner = document.getElementById("errorBanner");
+    banner.textContent = t("dataError") + err.message;
+    banner.style.display = "block";
+  }
+  updateRefreshInfo();
+}
+
+function updateRefreshInfo() {
+  var now = new Date();
+  var locale = currentLang === "tr" ? "tr-TR" : "en-GB";
+  var ts = now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  document.getElementById("refreshInfo").textContent = t("last") + ts;
+}
+
+function showError(msg) {
+  var banner = document.getElementById("errorBanner");
+  banner.textContent = msg;
+  banner.style.display = "block";
+}
+
+/* --- URL kopyala --- */
+function copyUrl(event, url) {
+  event.stopPropagation();
+  event.preventDefault();
+  var btn = event.currentTarget;
+  var orig = btn.textContent;
+  function showDone() {
+    btn.textContent = "\u2713";
+    btn.classList.add("copied");
+    setTimeout(function() { btn.textContent = orig; btn.classList.remove("copied"); }, 1500);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(showDone).catch(function() {
+      fallbackCopy(url); showDone();
+    });
+  } else {
+    fallbackCopy(url); showDone();
+  }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.cssText = "position:fixed;left:-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+/* --- Grup dropdown --- */
+function showGroupDropdown(event, serviceName) {
+  event.stopPropagation();
+  closeDropdown();
+  var groups = (lastData && lastData.groups) || [];
+  var currentGroup = findGroupForService(serviceName);
+  var btn = event.currentTarget;
+  var rect = btn.getBoundingClientRect();
+  var div = document.createElement("div");
+  div.className = "group-dropdown";
+  div.style.top = (rect.bottom + 4) + "px";
+  div.style.left = Math.min(rect.left, window.innerWidth - 180) + "px";
+  div.style.position = "fixed";
+  var ddHtml = '<button class="group-dropdown-item' + (!currentGroup ? ' current' : '') + '" onclick="moveToGroup(\'' + esc(serviceName) + '\',null)">' + esc(t("noGroup")) + '</button>';
+  if (groups.length) ddHtml += '<div class="group-dropdown-sep"></div>';
+  for (var i = 0; i < groups.length; i++) {
+    var isCurrent = currentGroup && currentGroup.id === groups[i].id;
+    ddHtml += '<button class="group-dropdown-item' + (isCurrent ? ' current' : '') + '" onclick="moveToGroup(\'' + esc(serviceName) + '\',\'' + esc(groups[i].id) + '\')">' + esc(groups[i].label) + '</button>';
+  }
+  div.innerHTML = ddHtml;
+  document.body.appendChild(div);
+  openDropdown = div;
+}
+
+function closeDropdown() {
+  if (openDropdown) { openDropdown.remove(); openDropdown = null; }
+}
+document.addEventListener("click", closeDropdown);
+
+async function moveToGroup(serviceName, groupId) {
+  closeDropdown();
+  try {
+    var resp = await fetch("/api/services/" + encodeURIComponent(serviceName) + "/group", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ groupId: groupId }),
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    await loadServices();
+  } catch (err) {
+    showError(t("groupError") + err.message);
+  }
+}
+
+/* --- Modal --- */
+function showModal(content) {
+  document.getElementById("modalRoot").innerHTML = '<div class="modal-overlay" onclick="if(event.target===this)closeModal()">' + content + '</div>';
+}
+function closeModal() {
+  document.getElementById("modalRoot").innerHTML = "";
+}
+
+function showAddGroup() {
+  showModal(
+    '<div class="modal"><h3>' + esc(t("newGroup")) + '</h3>' +
+    '<input type="text" id="newGroupLabel" placeholder="' + esc(t("groupName")) + '" onkeydown="if(event.key===\'Enter\')createGroup()">' +
+    '<div class="modal-btns"><button class="modal-btn secondary" onclick="closeModal()">' + esc(t("cancel")) + '</button>' +
+    '<button class="modal-btn primary" onclick="createGroup()">' + esc(t("create")) + '</button></div></div>'
+  );
+  setTimeout(function() { var el = document.getElementById("newGroupLabel"); if (el) el.focus(); }, 50);
+}
+
+async function createGroup() {
+  var el = document.getElementById("newGroupLabel");
+  var label = el ? el.value.trim() : "";
+  if (!label) return;
+  closeModal();
+  try {
+    var resp = await fetch("/api/groups", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: label }),
+    });
+    if (!resp.ok) { var e = await resp.json(); throw new Error(e.error || resp.status); }
+    await loadServices();
+  } catch (err) { showError(t("groupCreateError") + err.message); }
+}
+
+function showEditGroup(id, currentLabel) {
+  showModal(
+    '<div class="modal"><h3>' + esc(t("editGroup")) + '</h3>' +
+    '<input type="text" id="editGroupLabel" value="' + esc(currentLabel) + '" onkeydown="if(event.key===\'Enter\')updateGroup(\'' + esc(id) + '\')">' +
+    '<div class="modal-btns"><button class="modal-btn secondary" onclick="closeModal()">' + esc(t("cancel")) + '</button>' +
+    '<button class="modal-btn primary" onclick="updateGroup(\'' + esc(id) + '\')">' + esc(t("save")) + '</button></div></div>'
+  );
+  setTimeout(function() { var el = document.getElementById("editGroupLabel"); if (el) { el.focus(); el.select(); } }, 50);
+}
+
+async function updateGroup(id) {
+  var el = document.getElementById("editGroupLabel");
+  var label = el ? el.value.trim() : "";
+  if (!label) return;
+  closeModal();
+  try {
+    var resp = await fetch("/api/groups/" + encodeURIComponent(id), {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: label }),
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    await loadServices();
+  } catch (err) { showError(t("groupUpdateError") + err.message); }
+}
+
+function confirmDeleteGroup(id, label) {
+  showModal(
+    '<div class="modal"><h3>' + esc(t("deleteConfirm")(label)) + '</h3>' +
+    '<p style="color:var(--text-dim);font-size:0.85rem;margin-bottom:1rem">' + esc(t("deleteHint")) + '</p>' +
+    '<div class="modal-btns"><button class="modal-btn secondary" onclick="closeModal()">' + esc(t("cancel")) + '</button>' +
+    '<button class="modal-btn danger" onclick="deleteGroup(\'' + esc(id) + '\')">' + esc(t("del")) + '</button></div></div>'
+  );
+}
+
+async function deleteGroup(id) {
+  closeModal();
+  try {
+    var resp = await fetch("/api/groups/" + encodeURIComponent(id), { method: "DELETE" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    collapsedGroups.delete(id);
+    await loadServices();
+  } catch (err) { showError(t("groupDeleteError") + err.message); }
+}
+
+/* --- Bookmark modal & CRUD --- */
+function showAddBookmark() {
+  var groups = (lastData && lastData.groups) || [];
+  var groupOpts = '<option value="">' + esc(t("noGroup")) + '</option>';
+  for (var i = 0; i < groups.length; i++) {
+    groupOpts += '<option value="' + esc(groups[i].id) + '">' + esc(groups[i].label) + '</option>';
+  }
+  showModal(
+    '<div class="modal"><h3>' + esc(t("newBookmark")) + '</h3>' +
+    '<span class="edit-field-label">' + esc(t("bookmarkUrl")) + '</span>' +
+    '<input type="text" id="bmUrl" placeholder="https://example.com/page">' +
+    '<span class="edit-field-label">' + esc(t("bookmarkName")) + '</span>' +
+    '<input type="text" id="bmName" placeholder="' + esc(t("bookmarkName")) + '">' +
+    '<span class="edit-field-label">' + esc(t("description")) + '</span>' +
+    '<input type="text" id="bmDesc" placeholder="' + esc(t("description")) + '">' +
+    '<span class="edit-field-label">' + esc(t("bookmarkGroup")) + '</span>' +
+    '<select id="bmGroup" class="sort-select" style="width:100%;padding:0.5rem 0.7rem;margin-bottom:1rem">' + groupOpts + '</select>' +
+    '<div class="modal-btns"><button class="modal-btn secondary" onclick="closeModal()">' + esc(t("cancel")) + '</button>' +
+    '<button class="modal-btn primary" onclick="createBookmark()">' + esc(t("create")) + '</button></div></div>'
+  );
+  setTimeout(function() { var el = document.getElementById("bmUrl"); if (el) el.focus(); }, 50);
+}
+
+async function createBookmark() {
+  var url = (document.getElementById("bmUrl").value || "").trim();
+  var name = (document.getElementById("bmName").value || "").trim();
+  var desc = (document.getElementById("bmDesc").value || "").trim();
+  var groupId = document.getElementById("bmGroup").value || null;
+  if (!url) { document.getElementById("bmUrl").style.borderColor = "var(--red)"; return; }
+  if (!name) { document.getElementById("bmName").style.borderColor = "var(--red)"; return; }
+  closeModal();
+  try {
+    var resp = await fetch("/api/bookmarks", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: url, name: name, description: desc, groupId: groupId })
+    });
+    if (!resp.ok) { var e = await resp.json(); throw new Error(e.error || resp.status); }
+    await loadServices();
+  } catch (err) { showError(t("saveError") + err.message); }
+}
+
+async function saveBookmarkEdit(bmId) {
+  var displayName = (document.getElementById("edit-displayName").value || "").trim();
+  var bmUrl = (document.getElementById("edit-bmUrl").value || "").trim();
+  var description = (document.getElementById("edit-description").value || "").trim();
+  var device = (document.getElementById("edit-device").value || "").trim();
+  editingService = null;
+  try {
+    var bmBody = {};
+    if (bmUrl) bmBody.url = bmUrl;
+    if (description !== undefined) bmBody.description = description;
+    if (device !== undefined) bmBody.device = device;
+    var bm = getBookmarkById(bmId);
+    if (bm && displayName && displayName !== bm.name) bmBody.name = displayName;
+    var resp = await fetch("/api/bookmarks/" + encodeURIComponent(bmId), {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bmBody)
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    if (displayName && displayName !== bmId) {
+      await fetch("/api/services/" + encodeURIComponent(bmId), {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: displayName === (bm && bm.name) ? "" : displayName, description: description, device: device })
+      });
+    }
+    await loadServices();
+  } catch (err) { showError(t("saveError") + err.message); render(); }
+}
+
+function confirmDeleteBookmark(bmId, bmName) {
+  showModal(
+    '<div class="modal"><h3>' + esc(t("bookmarkDeleteConfirm")(bmName)) + '</h3>' +
+    '<div class="modal-btns"><button class="modal-btn secondary" onclick="closeModal()">' + esc(t("cancel")) + '</button>' +
+    '<button class="modal-btn danger" onclick="deleteBookmark(\'' + esc(bmId) + '\')">' + esc(t("del")) + '</button></div></div>'
+  );
+}
+
+async function deleteBookmark(bmId) {
+  closeModal();
+  try {
+    var resp = await fetch("/api/bookmarks/" + encodeURIComponent(bmId), { method: "DELETE" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    await loadServices();
+  } catch (err) { showError(t("saveError") + err.message); }
+}
+
+/* --- Fav / toggle / edit --- */
+async function toggleFav(name) {
+  try {
+    var resp = await fetch("/api/services/" + encodeURIComponent(name) + "/favorite", { method: "POST" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    var result = await resp.json();
+    if (lastData) {
+      if (!lastData.favorites) lastData.favorites = [];
+      if (result.favorite) { lastData.favorites.push(name); }
+      else { lastData.favorites = lastData.favorites.filter(function(n) { return n !== name; }); }
+      render();
+    }
+  } catch (err) { showError(t("favError") + err.message); }
+}
+
+async function toggleService(name) {
+  try {
+    var resp = await fetch("/api/services/" + encodeURIComponent(name) + "/toggle", { method: "POST" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    await loadServices();
+  } catch (err) { showError(t("toggleError") + err.message); }
+}
+
+function startEdit(name) {
+  editingService = name;
+  render();
+  setTimeout(function() {
+    var el = document.getElementById("edit-displayName");
+    if (el) { el.focus(); el.select(); }
+  }, 50);
+}
+
+function cancelEdit() {
+  editingService = null;
+  render();
+}
+
+async function saveEdit(name) {
+  var displayName = (document.getElementById("edit-displayName").value || "").trim();
+  var description = (document.getElementById("edit-description").value || "").trim();
+  var device = (document.getElementById("edit-device").value || "").trim();
+  editingService = null;
+  try {
+    var resp = await fetch("/api/services/" + encodeURIComponent(name), {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        displayName: displayName === name ? "" : displayName,
+        description: description, device: device
+      }),
+    });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    await loadServices();
+  } catch (err) { showError(t("saveError") + err.message); render(); }
+}
+
+async function changeSortMode() {
+  var mode = document.getElementById("sortMode").value;
+  render();
+  try {
+    await fetch("/api/sort-mode", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sortMode: mode }),
+    });
+  } catch (err) { showError(t("sortError") + err.message); }
+}
+
+/* --- Drag & drop --- */
+function onDragStart(event, serviceName, groupId) {
+  dragState = { serviceName: serviceName, groupId: groupId };
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", serviceName);
+  var card = event.target.closest(".card");
+  if (card) setTimeout(function() { card.classList.add("dragging"); }, 0);
+}
+function onDragOver(event) {
+  if (groupDragState) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  var card = event.target.closest(".card");
+  if (card && !card.classList.contains("dragging")) card.classList.add("drag-over");
+}
+function onDragLeave(event) {
+  var card = event.target.closest(".card");
+  if (card) card.classList.remove("drag-over");
+}
+function onDragEnd(event) {
+  dragState = null;
+  document.querySelectorAll(".card.dragging").forEach(function(c) { c.classList.remove("dragging"); });
+  document.querySelectorAll(".card.drag-over").forEach(function(c) { c.classList.remove("drag-over"); });
+}
+async function onDrop(event, targetName, groupId) {
+  event.preventDefault();
+  var card = event.target.closest(".card");
+  if (card) card.classList.remove("drag-over");
+  if (!dragState || dragState.groupId !== groupId || dragState.serviceName === targetName) { dragState = null; return; }
+  var srcName = dragState.serviceName;
+  dragState = null;
+  var group = (lastData.groups || []).find(function(g) { return g.id === groupId; });
+  if (!group) return;
+  var members = (group.members || []).slice();
+  var srcIdx = members.indexOf(srcName);
+  var tgtIdx = members.indexOf(targetName);
+  if (srcIdx === -1 || tgtIdx === -1) return;
+  members.splice(srcIdx, 1);
+  tgtIdx = members.indexOf(targetName);
+  members.splice(tgtIdx, 0, srcName);
+  group.members = members;
+  document.getElementById("sortMode").value = "custom";
+  render();
+  try {
+    await fetch("/api/groups/" + encodeURIComponent(groupId) + "/reorder", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ members: members }),
+    });
+  } catch (err) { showError(t("sortError") + err.message); }
+}
+
+/* --- Grup drag & drop --- */
+function onGroupDragStart(event, groupId) {
+  event.stopPropagation();
+  groupDragState = { groupId: groupId };
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("application/group", groupId);
+  var header = event.target.closest(".group-header");
+  if (header) setTimeout(function() { header.classList.add("group-dragging"); }, 0);
+}
+function onGroupDragOver(event, targetGroupId) {
+  if (!groupDragState || groupDragState.groupId === targetGroupId) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  var header = event.target.closest(".group-header");
+  if (header && !header.classList.contains("group-dragging")) header.classList.add("group-drag-over");
+}
+function onGroupDragLeave(event) {
+  var header = event.target.closest(".group-header");
+  if (header) header.classList.remove("group-drag-over");
+}
+function onGroupDragEnd(event) {
+  groupDragState = null;
+  document.querySelectorAll(".group-header.group-dragging").forEach(function(h) { h.classList.remove("group-dragging"); });
+  document.querySelectorAll(".group-header.group-drag-over").forEach(function(h) { h.classList.remove("group-drag-over"); });
+}
+async function onGroupDrop(event, targetGroupId) {
+  event.preventDefault();
+  event.stopPropagation();
+  var header = event.target.closest(".group-header");
+  if (header) header.classList.remove("group-drag-over");
+  if (!groupDragState || groupDragState.groupId === targetGroupId) { groupDragState = null; return; }
+  var srcId = groupDragState.groupId;
+  groupDragState = null;
+  var groups = (lastData.groups || []).slice().sort(function(a, b) { return (a.order || 0) - (b.order || 0); });
+  var order = groups.map(function(g) { return g.id; });
+  var srcIdx = order.indexOf(srcId);
+  var tgtIdx = order.indexOf(targetGroupId);
+  if (srcIdx === -1 || tgtIdx === -1) return;
+  order.splice(srcIdx, 1);
+  tgtIdx = order.indexOf(targetGroupId);
+  order.splice(tgtIdx, 0, srcId);
+  for (var i = 0; i < order.length; i++) {
+    var g = lastData.groups.find(function(gr) { return gr.id === order[i]; });
+    if (g) g.order = i;
+  }
+  render();
+  try {
+    await fetch("/api/groups/order", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: order })
+    });
+  } catch (err) { showError(t("groupSortError") + err.message); }
+}
+
+/* --- View settings --- */
+function saveViewSettings() {
+  var settings = {
+    showDisabled: document.getElementById("toggleDisabled").checked,
+    showLocalhost: document.getElementById("toggleLocalhost").checked,
+    showGroups: document.getElementById("toggleGroups").checked
+  };
+  fetch("/api/view-settings", {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings)
+  }).catch(function() {});
+}
+
+/* --- Event listeners --- */
+document.getElementById("toggleDisabled").addEventListener("change", function() { applyToggle(); saveViewSettings(); });
+document.getElementById("toggleLocalhost").addEventListener("change", function() { render(); saveViewSettings(); });
+document.getElementById("toggleGroups").addEventListener("change", function() { render(); saveViewSettings(); });
+document.getElementById("sortMode").addEventListener("change", changeSortMode);
+document.getElementById("searchBox").addEventListener("input", function(e) {
+  searchTerm = e.target.value.trim();
+  render();
+});
+
+applyStaticLabels();
+loadServices();
+setInterval(loadServices, REFRESH_INTERVAL);
+
+/* --- Touch polyfill: mobilde surukle-birak --- */
+(function() {
+  var touchDrag = null;
+  function findDraggable(el) {
+    while (el) {
+      if (el.getAttribute && el.getAttribute("draggable") === "true") return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  document.addEventListener("touchstart", function(e) {
+    var draggable = findDraggable(e.target);
+    if (!draggable) return;
+    var handle = e.target.closest(".drag-handle, .group-drag-handle");
+    if (!handle) return;
+    e.preventDefault();
+    var touch = e.touches[0];
+    touchDrag = { el: draggable, startX: touch.clientX, startY: touch.clientY, moved: false };
+    var dt = new DataTransfer();
+    draggable.dispatchEvent(new DragEvent("dragstart", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    touchDrag.dt = dt;
+  }, { passive: false });
+
+  document.addEventListener("touchmove", function(e) {
+    if (!touchDrag) return;
+    e.preventDefault();
+    touchDrag.moved = true;
+    var touch = e.touches[0];
+    var target = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!target) return;
+    if (touchDrag.lastOver && touchDrag.lastOver !== target) {
+      touchDrag.lastOver.dispatchEvent(new DragEvent("dragleave", { bubbles: true, cancelable: true, dataTransfer: touchDrag.dt }));
+    }
+    target.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: touchDrag.dt }));
+    touchDrag.lastOver = target;
+  }, { passive: false });
+
+  document.addEventListener("touchend", function(e) {
+    if (!touchDrag) return;
+    if (touchDrag.moved && touchDrag.lastOver) {
+      touchDrag.lastOver.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: touchDrag.dt }));
+    }
+    touchDrag.el.dispatchEvent(new DragEvent("dragend", { bubbles: true, cancelable: true, dataTransfer: touchDrag.dt }));
+    touchDrag = null;
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Credentials
+kimlikler.md
+
+# Internal docs (contain personal IPs and service details)
+PLAN.md
+DEVIR.md
+
+# Personal network backup (modem/resolved configs with LAN details)
+yedek-resolved/modem-dns-durumu.md
+yedek-resolved/resolv.conf-durumu.md
+yedek-resolved/windows-dns-durumu.md
+
+# Personal config (use *.example.* as template)
+services.json
+panel/services.json
+AdGuardHome.yaml
+external-routes.yml
+
+# Runtime / data
+adguard/
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/

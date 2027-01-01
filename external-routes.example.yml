@@ -1,0 +1,15 @@
+# File provider routes for services running on other machines.
+# Copy as external-routes.yml and adjust IPs/ports.
+http:
+  routers:
+    my-app:
+      rule: "Host(`my-app.lan`)"
+      entrypoints:
+        - web
+      service: my-app
+
+  services:
+    my-app:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.1.100:8080"

@@ -1,0 +1,34 @@
+{
+  "expected": [
+    {
+      "name": "adguard",
+      "host": "adguard.lan",
+      "device": "Ubuntu",
+      "desc": "DNS + ad blocking"
+    },
+    {
+      "name": "grafana",
+      "host": "grafana.lan",
+      "device": "Ubuntu",
+      "desc": "Metrics visualization"
+    },
+    {
+      "name": "traefik-dashboard",
+      "host": "traefik.lan",
+      "device": "Ubuntu",
+      "desc": "Reverse proxy dashboard"
+    }
+  ],
+  "localhost": [],
+  "bookmarks": [],
+  "viewSettings": {
+    "showDisabled": false,
+    "showLocalhost": false,
+    "showGroups": true,
+    "language": "en"
+  },
+  "overrides": {},
+  "sortMode": "name",
+  "favorites": [],
+  "groups": []
+}

@@ -1,0 +1,26 @@
+api:
+  dashboard: true
+  insecure: true
+
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  docker:
+    exposedByDefault: false
+    network: proxy
+  file:
+    filename: /external-routes.yml
+    watch: true
+
+serversTransport:
+  insecureSkipVerify: true
+
+log:
+  level: WARN
+
+accessLog: {}
+
+metrics:
+  prometheus: {}
