@@ -149,7 +149,7 @@ Add to `panel/services.json` → `expected` array so the dashboard shows "MISSIN
 | `external-routes.yml` | Routes for remote services (File provider) |
 | `AdGuardHome.yaml` | AdGuard Home config backup |
 | `panel/` | Dashboard app (Dockerfile, server.js, index.html, services.json) |
-| `dagit.sh` | Deployment helper script |
+| `deploy.sh` | Deployment helper script |
 
 ## Rollback
 
@@ -163,6 +163,11 @@ Add to `panel/services.json` → `expected` array so the dashboard shows "MISSIN
 1. Revert your router's DNS to its original settings
 2. Stop containers: `docker compose down`
 3. Remove Traefik labels from other compose files
+
+## Support
+
+- **Bug reports & feature requests** — [Open an issue](https://github.com/serkanayaz/traefik-service-indexer/issues)
+- **Questions & discussions** — [GitHub Discussions](https://github.com/serkanayaz/traefik-service-indexer/discussions)
 
 ## License
 

@@ -1,14 +1,15 @@
 # Credentials
 kimlikler.md
+credentials.md
 
 # Internal docs (contain personal IPs and service details)
 PLAN.md
 DEVIR.md
 
 # Personal network backup (modem/resolved configs with LAN details)
-yedek-resolved/modem-dns-durumu.md
-yedek-resolved/resolv.conf-durumu.md
-yedek-resolved/windows-dns-durumu.md
+backup-resolved/modem-dns-status.md
+backup-resolved/resolv-conf-status.md
+backup-resolved/windows-dns-status.md
 
 # Personal config (use *.example.* as template)
 services.json
