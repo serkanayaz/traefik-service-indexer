@@ -1,4 +1,4 @@
-# LAN Service Dashboard
+# Traefik Service Indexer
 
 A self-hosted LAN service discovery and dashboard system using **Traefik** reverse proxy, **AdGuard Home** DNS, and a custom **index-panel** web UI. Access all your home lab services via memorable `.lan` domains (`grafana.lan`, `traefik.lan`, etc.) with network-wide ad blocking.
 
