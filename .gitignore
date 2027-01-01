@@ -7,9 +7,7 @@ PLAN.md
 DEVIR.md
 
 # Personal network backup (modem/resolved configs with LAN details)
-backup-resolved/modem-dns-status.md
-backup-resolved/resolv-conf-status.md
-backup-resolved/windows-dns-status.md
+backup-resolved/
 
 # Personal config (use *.example.* as template)
 services.json
