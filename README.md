@@ -1,29 +1,51 @@
 # Traefik Service Indexer
 
-A self-hosted LAN service discovery and dashboard system using **Traefik** reverse proxy, **AdGuard Home** DNS, and a custom **index-panel** web UI. Access all your home lab services via memorable `.lan` domains (`grafana.lan`, `traefik.lan`, etc.) with network-wide ad blocking.
+**A self-hosted homelab dashboard that automatically discovers your Docker services and makes them accessible via clean `.lan` domains.** Built with Traefik reverse proxy, AdGuard Home DNS, and a lightweight Node.js dashboard — replace `192.168.1.x:8080` with `grafana.lan`.
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yaml)
+[![Traefik](https://img.shields.io/badge/Traefik-v3-24A1C1?logo=traefikproxy&logoColor=white)](traefik.yml)
+[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=nodedotjs&logoColor=white)](panel/)
+
+**English** | [Türkçe](README.tr.md)
+
+<!-- TODO: Add screenshot here -->
+
+## Why Traefik Service Indexer?
+
+If you run Docker containers on your home network, you probably access them by memorizing IP addresses and port numbers. This project solves that:
+
+- **No more bookmarks** — type `grafana.lan` instead of `192.168.1.50:3000`
+- **No manual updates** — new containers are discovered automatically via Traefik labels
+- **Single dashboard** — see all services, their health status, and which machine they run on
+- **Zero-config DNS** — one wildcard rule handles all `.lan` domains
+- **Ad blocking included** — network-wide via AdGuard Home, since it's already handling your DNS
 
 ## Features
 
-- **Automatic service discovery** — Traefik detects Docker containers via labels
-- **`.lan` domain routing** — AdGuard Home wildcard DNS + Traefik reverse proxy
-- **Service dashboard** (`index.lan`) with:
-  - Real-time health checks (green/red status indicators)
-  - Service grouping with drag-and-drop reordering
-  - Favorites, search, and multiple sort modes (name, status, custom)
-  - Bookmarks for external URLs
-  - Inline editing (display name, description, device)
-  - Enable/disable and show/hide toggles with server-side persistence
-  - Multi-language support (English / Turkish)
-  - Mobile-responsive design
-- **Cross-machine support** — route to services on other machines via Traefik File provider
-- **Ad blocking** — network-wide via AdGuard Home
+### Service Discovery & Routing
+- **Automatic Docker service discovery** via Traefik labels
+- **`.lan` domain routing** with AdGuard Home wildcard DNS + Traefik reverse proxy
+- **Cross-machine routing** to services on other machines via Traefik File provider
+
+### Dashboard (`index.lan`)
+- Real-time health checks with green/red status indicators
+- Service grouping with drag-and-drop reordering (groups and cards)
+- Favorites, search, and multiple sort modes (name, status, custom)
+- Bookmarks for external URLs (non-Docker services)
+- Inline editing for display name, description, and device
+- Enable/disable and show/hide toggles with server-side persistence
+- Multi-language support (English / Turkish)
+- Mobile-responsive design with touch-friendly drag-and-drop
+
+### Network
+- **Network-wide ad blocking** via AdGuard Home
+- **Wildcard DNS** — no per-service DNS configuration needed
 
 ## Architecture
 
 ```
-Browser ──▶ *.lan ──▶ AdGuard Home (DNS) ──▶ 192.168.x.x
+Browser ──▶ *.lan ──▶ AdGuard Home (DNS) ──▶ Server IP
                           │
                      Traefik (reverse proxy :80)
                       ┌───┴────┐
@@ -37,18 +59,18 @@ Browser ──▶ *.lan ──▶ AdGuard Home (DNS) ──▶ 192.168.x.x
 
 | Component | Tool | Port |
 |-----------|------|------|
-| DNS + ad blocking | AdGuard Home | 53 (DNS), 80 (web) |
-| Reverse proxy | Traefik v3 | 80 (HTTP), 8080 (dashboard) |
-| Service dashboard | index-panel (Node.js) | 3000 (internal) |
+| DNS + Ad Blocking | AdGuard Home | 53 (DNS), 80 (Web UI) |
+| Reverse Proxy | Traefik v3 | 80 (HTTP), 8080 (Dashboard) |
+| Service Dashboard | index-panel (Node.js) | 3000 (internal) |
 
 ## Quick Start
 
 ### Prerequisites
 
-- Docker & Docker Compose on your server
-- A router that lets you set a custom DNS server
+- Docker & Docker Compose v2+ on your server (Linux recommended)
+- A router that allows setting a custom DNS server
 
-### 1. Clone and configure
+### 1. Clone and Configure
 
 ```bash
 git clone https://github.com/serkanayaz/traefik-service-indexer.git
@@ -73,21 +95,23 @@ Edit `panel/services.json`:
 docker compose up -d
 ```
 
-### 3. Configure your router's DNS
+### 3. Configure Your Router's DNS
 
-Set your router's DNS server to your Docker host's IP. All `*.lan` requests will be resolved by AdGuard Home and routed by Traefik.
+Set your router's primary DNS server to your Docker host's IP. All `*.lan` requests will be resolved by AdGuard Home and routed through Traefik.
 
-### 4. Access
+### 4. Access Your Services
 
-- `http://index.lan` — Service dashboard
-- `http://adguard.lan` — AdGuard Home admin
-- `http://traefik.lan` — Traefik dashboard
+| URL | Description |
+|-----|-------------|
+| `http://index.lan` | Service dashboard |
+| `http://adguard.lan` | AdGuard Home admin panel |
+| `http://traefik.lan` | Traefik dashboard |
 
-## Adding a New Service
+## How to Add a New Service
 
-### Docker service (same machine)
+### Docker Service (Same Machine)
 
-Add Traefik labels to your container:
+Add Traefik labels to your container's `docker-compose.yml`:
 
 ```yaml
 labels:
@@ -111,7 +135,7 @@ networks:
     external: true
 ```
 
-### Remote service (another machine)
+### Remote Service (Another Machine on Your Network)
 
 Add to `external-routes.yml`:
 
@@ -130,11 +154,11 @@ http:
           - url: "http://MACHINE_IP:PORT"
 ```
 
-No DNS configuration needed — the wildcard (`*.lan`) already resolves everything to your server.
+No per-service DNS configuration needed — the wildcard (`*.lan`) already resolves everything to your server.
 
-### Expected services list
+### Expected Services List
 
-Add to `panel/services.json` → `expected` array so the dashboard shows "MISSING" status when a service is down:
+Add to `panel/services.json` → `expected` array so the dashboard shows a "MISSING" indicator when a service goes down:
 
 ```json
 { "name": "myapp", "host": "myapp.lan", "device": "MyServer", "desc": "My application" }
@@ -146,23 +170,23 @@ Add to `panel/services.json` → `expected` array so the dashboard shows "MISSIN
 |------|-------------|
 | `compose.yaml` | Docker Compose — AdGuard Home + Traefik + index-panel |
 | `traefik.yml` | Traefik static config (Docker + File providers) |
-| `external-routes.yml` | Routes for remote services (File provider) |
-| `AdGuardHome.yaml` | AdGuard Home config backup |
+| `external-routes.yml` | Traefik File provider routes for remote services |
+| `AdGuardHome.yaml` | AdGuard Home configuration |
 | `panel/` | Dashboard app (Dockerfile, server.js, index.html, services.json) |
-| `deploy.sh` | Deployment helper script |
+| `deploy.sh` | One-command deployment helper script |
 
-## Rollback
+## Troubleshooting
 
-### AdGuard Home is down (no internet)
+### AdGuard Home Is Down (No Internet)
 
-1. Temporarily set your router's DNS to `1.1.1.1`
-2. Restart: `docker compose restart adguard-home`
+1. Temporarily set your router's DNS to `1.1.1.1` or `8.8.8.8`
+2. Restart the container: `docker compose restart adguard-home`
 
-### Full removal
+### Full Removal
 
 1. Revert your router's DNS to its original settings
-2. Stop containers: `docker compose down`
-3. Remove Traefik labels from other compose files
+2. Stop all containers: `docker compose down`
+3. Remove Traefik labels from your other Docker Compose files
 
 ## Support
 
@@ -171,10 +195,10 @@ Add to `panel/services.json` → `expected` array so the dashboard shows "MISSIN
 
 ## License
 
-[MIT](LICENSE)
+This project is licensed under the [MIT License](LICENSE).
 
 ---
 
 ## Türkçe
 
-Ev ağındaki servislere IP:port yerine anlamlı isimlerle erişim (`grafana.lan`, `traefik.lan` vb.) ve ağ düzeyinde reklam engelleme. Detaylı kurulum ve kullanım için yukarıdaki İngilizce dokümantasyona bakınız.
+Türkçe dokümantasyon için [README.tr.md](README.tr.md) dosyasına bakınız.
