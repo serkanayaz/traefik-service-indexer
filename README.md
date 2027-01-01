@@ -51,8 +51,8 @@ Browser ──▶ *.lan ──▶ AdGuard Home (DNS) ──▶ 192.168.x.x
 ### 1. Clone and configure
 
 ```bash
-git clone https://github.com/AyazSerkan/lan-service-dashboard.git
-cd lan-service-dashboard
+git clone https://github.com/serkanayaz/traefik-service-indexer.git
+cd traefik-service-indexer
 
 # Create your config files from examples
 cp panel/services.example.json panel/services.json
