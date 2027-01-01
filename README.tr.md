@@ -9,7 +9,14 @@
 
 🌐 [English](README.md) | **Türkçe**
 
-<!-- TODO: Ekran görüntüsü eklenecek -->
+![Kontrol Paneli — Masaüstü](docs/screenshots/dashboard-desktop.jpg)
+
+<details>
+<summary>Mobil Görünüm</summary>
+
+![Kontrol Paneli — Mobil](docs/screenshots/dashboard-mobile.png)
+
+</details>
 
 ## Neden Traefik Service Indexer?
 

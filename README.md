@@ -9,7 +9,14 @@
 
 **English** | [Türkçe](README.tr.md)
 
-<!-- TODO: Add screenshot here -->
+![Dashboard — Desktop](docs/screenshots/dashboard-desktop.jpg)
+
+<details>
+<summary>Mobile View</summary>
+
+![Dashboard — Mobile](docs/screenshots/dashboard-mobile.png)
+
+</details>
 
 ## Why Traefik Service Indexer?
 
