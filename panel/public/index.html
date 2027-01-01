@@ -158,11 +158,14 @@
   .card-name {
     font-weight: 600;
     font-size: 1rem;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--text);
     text-decoration: none;
+    word-break: break-word;
   }
   a.card-name:hover { color: var(--accent); }
   .card-badges {
@@ -763,10 +766,9 @@ function renderRouterCard(r, groupId) {
   return '<div class="' + cardClass + '"' + (draggable ? ' draggable="true" ondragstart="onDragStart(event,\'' + esc(r.name) + '\',\'' + esc(groupId) + '\')" ondragover="onDragOver(event)" ondrop="onDrop(event,\'' + esc(r.name) + '\',\'' + esc(groupId) + '\')" ondragend="onDragEnd(event)" ondragleave="onDragLeave(event)"' : '') + ' data-service="' + esc(r.name) + '">' +
     '<div class="card-header">' +
       '<div class="card-header-row">' +
-        '<span class="card-title-area">' +
-          (draggable ? '<span class="drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
-          '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="toggleFav(\'' + esc(r.name) + '\')" title="' + esc(isFav ? t("tooltipFavRemove") : t("tooltipFavAdd")) + '">' + (isFav ? '\u2605' : '\u2606') + '</button>' +
-          '<a class="card-name" href="' + esc(url) + '" target="_blank" title="' + esc(r.host) + '">' + esc(displayName) + '</a>' +
+        '<span class="card-badges">' +
+          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
+          '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
         '</span>' +
         '<span class="card-actions">' +
           '<button class="copy-btn" onclick="copyUrl(event,\'' + esc(url) + '\')" title="' + esc(t("tooltipCopy")) + '">\uD83D\uDCCB</button>' +
@@ -776,9 +778,10 @@ function renderRouterCard(r, groupId) {
         '</span>' +
       '</div>' +
       '<div class="card-header-row">' +
-        '<span class="card-badges">' +
-          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
-          '<span class="badge ' + statusClass + '">' + statusText + '</span>' +
+        '<span class="card-title-area">' +
+          (draggable ? '<span class="drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
+          '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="toggleFav(\'' + esc(r.name) + '\')" title="' + esc(isFav ? t("tooltipFavRemove") : t("tooltipFavAdd")) + '">' + (isFav ? '\u2605' : '\u2606') + '</button>' +
+          '<a class="card-name" href="' + esc(url) + '" target="_blank" title="' + esc(displayName) + '">' + esc(displayName) + '</a>' +
         '</span>' +
       '</div>' +
     '</div>' +
@@ -816,10 +819,9 @@ function renderLocalhostCard(s, groupId) {
   return '<div class="card localhost" style="pointer-events:auto"' + (draggable ? ' draggable="true" ondragstart="onDragStart(event,\'' + esc(s.name) + '\',\'' + esc(groupId) + '\')" ondragover="onDragOver(event)" ondrop="onDrop(event,\'' + esc(s.name) + '\',\'' + esc(groupId) + '\')" ondragend="onDragEnd(event)" ondragleave="onDragLeave(event)"' : '') + ' data-service="' + esc(s.name) + '">' +
     '<div class="card-header">' +
       '<div class="card-header-row">' +
-        '<span class="card-title-area">' +
-          (draggable ? '<span class="drag-handle">\u2630</span>' : '') +
-          '<span class="card-name">' + esc(displayName) + '</span>' +
-          '<span style="font-size:0.78rem;color:var(--text-dim)">:' + esc(String(s.port)) + '</span>' +
+        '<span class="card-badges">' +
+          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
+          '<span class="badge badge-localhost">localhost</span>' +
         '</span>' +
         '<span class="card-actions">' +
           '<button class="copy-btn" onclick="copyUrl(event,\'http://localhost:' + esc(String(s.port)) + '\')" title="' + esc(t("tooltipCopy")) + '" style="pointer-events:auto;opacity:1">\uD83D\uDCCB</button>' +
@@ -828,9 +830,10 @@ function renderLocalhostCard(s, groupId) {
         '</span>' +
       '</div>' +
       '<div class="card-header-row">' +
-        '<span class="card-badges">' +
-          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
-          '<span class="badge badge-localhost">localhost</span>' +
+        '<span class="card-title-area">' +
+          (draggable ? '<span class="drag-handle">\u2630</span>' : '') +
+          '<span class="card-name" title="' + esc(displayName) + '">' + esc(displayName) + '</span>' +
+          '<span style="font-size:0.78rem;color:var(--text-dim)">:' + esc(String(s.port)) + '</span>' +
         '</span>' +
       '</div>' +
     '</div>' +
@@ -875,10 +878,9 @@ function renderBookmarkCard(bm, groupId) {
   return '<div class="' + cardClass + '"' + (draggable ? ' draggable="true" ondragstart="onDragStart(event,\'' + esc(bm.id) + '\',\'' + esc(groupId) + '\')" ondragover="onDragOver(event)" ondrop="onDrop(event,\'' + esc(bm.id) + '\',\'' + esc(groupId) + '\')" ondragend="onDragEnd(event)" ondragleave="onDragLeave(event)"' : '') + ' data-service="' + esc(bm.id) + '">' +
     '<div class="card-header">' +
       '<div class="card-header-row">' +
-        '<span class="card-title-area">' +
-          (draggable ? '<span class="drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
-          '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="toggleFav(\'' + esc(bm.id) + '\')" title="' + esc(isFav ? t("tooltipFavRemove") : t("tooltipFavAdd")) + '">' + (isFav ? '\u2605' : '\u2606') + '</button>' +
-          '<a class="card-name" href="' + esc(bm.url) + '" target="_blank" title="' + esc(bm.url) + '">' + esc(displayName) + '</a>' +
+        '<span class="card-badges">' +
+          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
+          '<span class="badge badge-bookmark">' + esc(t("badgeBookmark")) + '</span>' +
         '</span>' +
         '<span class="card-actions">' +
           '<button class="copy-btn" onclick="copyUrl(event,\'' + esc(bm.url) + '\')" title="' + esc(t("tooltipCopy")) + '">\uD83D\uDCCB</button>' +
@@ -888,9 +890,10 @@ function renderBookmarkCard(bm, groupId) {
         '</span>' +
       '</div>' +
       '<div class="card-header-row">' +
-        '<span class="card-badges">' +
-          (device ? '<span class="badge badge-device">' + esc(device) + '</span>' : '') +
-          '<span class="badge badge-bookmark">' + esc(t("badgeBookmark")) + '</span>' +
+        '<span class="card-title-area">' +
+          (draggable ? '<span class="drag-handle" title="' + esc(t("tooltipDrag")) + '">\u2630</span>' : '') +
+          '<button class="fav-btn' + (isFav ? ' active' : '') + '" onclick="toggleFav(\'' + esc(bm.id) + '\')" title="' + esc(isFav ? t("tooltipFavRemove") : t("tooltipFavAdd")) + '">' + (isFav ? '\u2605' : '\u2606') + '</button>' +
+          '<a class="card-name" href="' + esc(bm.url) + '" target="_blank" title="' + esc(displayName) + '">' + esc(displayName) + '</a>' +
         '</span>' +
       '</div>' +
     '</div>' +
@@ -1005,8 +1008,9 @@ function render() {
     return '<div class="card disabled-card">' +
       '<div class="card-header">' +
         '<div class="card-header-row">' +
-          '<span class="card-title-area">' +
-            '<span class="card-name">' + esc(dDisplayName) + '</span>' +
+          '<span class="card-badges">' +
+            (dDevice ? '<span class="badge badge-device">' + esc(dDevice) + '</span>' : '') +
+            '<span class="badge badge-off">' + esc(t("badgeOff")) + '</span>' +
           '</span>' +
           '<span class="card-actions" style="opacity:1">' +
             '<button class="icon-btn" onclick="startEdit(\'' + esc(r.name) + '\')" title="' + esc(t("tooltipEdit")) + '">\u270E</button>' +
@@ -1014,9 +1018,8 @@ function render() {
           '</span>' +
         '</div>' +
         '<div class="card-header-row">' +
-          '<span class="card-badges">' +
-            (dDevice ? '<span class="badge badge-device">' + esc(dDevice) + '</span>' : '') +
-            '<span class="badge badge-off">' + esc(t("badgeOff")) + '</span>' +
+          '<span class="card-title-area">' +
+            '<span class="card-name" title="' + esc(dDisplayName) + '">' + esc(dDisplayName) + '</span>' +
           '</span>' +
         '</div>' +
       '</div>' +
@@ -1034,15 +1037,15 @@ function render() {
       return '<div class="card localhost">' +
         '<div class="card-header">' +
           '<div class="card-header-row">' +
-            '<span class="card-title-area">' +
-              '<span class="card-name">' + esc(lDisplayName) + '</span>' +
-              '<span style="font-size:0.78rem;color:var(--text-dim)">:' + esc(String(s.port)) + '</span>' +
-            '</span>' +
-          '</div>' +
-          '<div class="card-header-row">' +
             '<span class="card-badges">' +
               (lDevice ? '<span class="badge badge-device">' + esc(lDevice) + '</span>' : '') +
               '<span class="badge badge-localhost">localhost</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="card-header-row">' +
+            '<span class="card-title-area">' +
+              '<span class="card-name" title="' + esc(lDisplayName) + '">' + esc(lDisplayName) + '</span>' +
+              '<span style="font-size:0.78rem;color:var(--text-dim)">:' + esc(String(s.port)) + '</span>' +
             '</span>' +
           '</div>' +
         '</div>' +
